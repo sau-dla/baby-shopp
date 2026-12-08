@@ -19,11 +19,26 @@ SESSIONS_FILE = os.path.join(DATA_DIR, "sessions.json")
 PRODUCTOS_DIR = os.path.join(BASE_DIR, "productos")
 DATA_LOCK = threading.Lock()
 
-# Únicos 2 administradores autorizados para crear, editar o eliminar publicaciones
-ADMIN_USERS = (
-    {"usuario": "sauhenriquez02@gmail.com", "contrasena": "123"},
-    {"usuario": "Kariengraterol0315@gmail.com", "contrasena": "Karien0315"},
-)
+# Administradores locales opcionales vía variable de entorno BABY_SHOPP_ADMIN_USERS (JSON)
+# En producción la autenticación se gestiona directamente con Supabase Auth.
+def _load_local_admins():
+    raw = os.environ.get("BABY_SHOPP_ADMIN_USERS", "").strip()
+    if not raw:
+        return ()
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return tuple(
+                {"usuario": str(item["usuario"]), "contrasena": str(item["contrasena"])}
+                for item in parsed
+                if isinstance(item, dict) and item.get("usuario") and item.get("contrasena")
+            )
+    except Exception:
+        pass
+    return ()
+
+
+ADMIN_USERS = _load_local_admins()
 
 VALID_BADGES = {
     "badge-sky",

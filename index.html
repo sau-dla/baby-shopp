@@ -3022,7 +3022,8 @@
     </div>
   </footer>
 
-  <script src="usuarios.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js"></script>
   <script>
     // Permisos: catálogo público de solo lectura; solo los 2 administradores pueden crear/editar/eliminar
     let isAdmin = false;
@@ -3386,6 +3387,8 @@
     let CATEGORIAS = DEFAULT_CATEGORIAS.map((c) => ({ ...c }));
     let TALLAS = [];
     let PRODUCTOS = DEFAULT_PRODUCTOS.map((p) => ({ ...p, listaTallas: [...p.listaTallas], galeria: [...p.galeria] }));
+    let usingSupabase = false;
+    let supabaseClient = null;
     let usingServerApi = false;
     let apiBase = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8088';
     const LOCAL_CATALOG_KEY = 'baby_shopp_catalog_v1';
@@ -3575,7 +3578,147 @@
       renderProducts();
     }
 
+    function mapSupabaseCatalog(catRows, sizeRows, prodRows) {
+      const categorias = (catRows || []).map((c) => ({
+        nombre: c.nombre,
+        badgeClass: c.badge_class || 'badge-sky'
+      }));
+      const tallas = (sizeRows || []).map((t) => t.nombre).filter(Boolean);
+      const productos = (prodRows || []).map((p) => {
+        const listaTallas = Array.isArray(p.lista_tallas) && p.lista_tallas.length
+          ? p.lista_tallas
+          : ['Única'];
+        const galeria = Array.isArray(p.galeria) && p.galeria.length
+          ? p.galeria
+          : (p.imagen ? [p.imagen] : []);
+        const precioNum = Number(p.precio);
+        const cleanPrecio = Number.isFinite(precioNum)
+          ? (Number.isInteger(precioNum) ? precioNum : Math.round(precioNum * 100) / 100)
+          : 0;
+        return {
+          id: p.id,
+          nombre: p.nombre,
+          categoria: p.categoria || 'General',
+          badgeClass: p.badge_class || 'badge-sky',
+          genero: p.genero || 'Unisex',
+          precio: cleanPrecio,
+          tallas: p.tallas || listaTallas.join(' · '),
+          listaTallas,
+          material: p.material || '',
+          cuidado: p.cuidado || '',
+          descripcion: p.descripcion || '',
+          imagen: p.imagen || galeria[0] || '',
+          galeria
+        };
+      });
+      return { categorias, tallas, productos };
+    }
+
+    async function fetchCatalogFromSupabase() {
+      if (!supabaseClient) return null;
+      const [catRes, sizeRes, prodRes] = await Promise.all([
+        supabaseClient.from('categorias').select('nombre, badge_class').order('created_at', { ascending: true }),
+        supabaseClient.from('tallas').select('nombre').order('created_at', { ascending: true }),
+        supabaseClient.from('productos').select('*').order('created_at', { ascending: false }).order('id', { ascending: false })
+      ]);
+      if (catRes.error) throw catRes.error;
+      if (sizeRes.error) throw sizeRes.error;
+      if (prodRes.error) throw prodRes.error;
+      return mapSupabaseCatalog(catRes.data, sizeRes.data, prodRes.data);
+    }
+
+    async function reloadFromSupabase() {
+      const data = await fetchCatalogFromSupabase();
+      if (data) applyCatalogData(data);
+      return data;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const m = String(dataUrl).match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+      if (!m) throw new Error('Formato de imagen no válido.');
+      const mime = m[1].toLowerCase();
+      const b64 = m[2];
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const extMap = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+      return { blob: new Blob([bytes], { type: mime }), mime, ext: extMap[mime] || 'jpg' };
+    }
+
+    async function uploadGalleryToSupabase(galeria) {
+      const bucket = (window.BABY_SHOPP_SUPABASE && window.BABY_SHOPP_SUPABASE.bucket) || 'productos';
+      const resolved = [];
+      for (const item of galeria || []) {
+        const src = String(item || '').trim();
+        if (!src) continue;
+        if (src.startsWith('data:image/')) {
+          const { blob, mime, ext } = dataUrlToBlob(src);
+          const rand = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+            : Math.random().toString(36).slice(2, 14);
+          const filePath = `uploads/${Date.now()}_${rand}.${ext}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from(bucket)
+            .upload(filePath, blob, { contentType: mime, upsert: false, cacheControl: '31536000' });
+          if (upErr) throw new Error(upErr.message || 'No se pudo subir la foto a Supabase.');
+          const { data: pub } = supabaseClient.storage.from(bucket).getPublicUrl(filePath);
+          if (!pub || !pub.publicUrl) throw new Error('No se pudo obtener la URL pública de la foto.');
+          resolved.push(pub.publicUrl);
+        } else {
+          resolved.push(src);
+        }
+      }
+      return resolved;
+    }
+
+    function extractSupabaseStoragePath(url) {
+      const bucket = (window.BABY_SHOPP_SUPABASE && window.BABY_SHOPP_SUPABASE.bucket) || 'productos';
+      const marker = `/storage/v1/object/public/${bucket}/`;
+      const idx = String(url || '').indexOf(marker);
+      if (idx === -1) return null;
+      const rel = decodeURIComponent(String(url).slice(idx + marker.length).split('?')[0]);
+      return rel.startsWith('uploads/') ? rel : null;
+    }
+
+    async function cleanupUnusedSupabasePhotos(candidateUrls) {
+      if (!usingSupabase || !supabaseClient || !candidateUrls || !candidateUrls.length) return;
+      const stillUsed = new Set();
+      PRODUCTOS.forEach((p) => {
+        if (p.imagen) stillUsed.add(p.imagen);
+        (p.galeria || []).forEach((g) => stillUsed.add(g));
+      });
+      const toRemove = [];
+      candidateUrls.forEach((u) => {
+        if (stillUsed.has(u)) return;
+        const path = extractSupabaseStoragePath(u);
+        if (path && !toRemove.includes(path)) toRemove.push(path);
+      });
+      if (!toRemove.length) return;
+      const bucket = (window.BABY_SHOPP_SUPABASE && window.BABY_SHOPP_SUPABASE.bucket) || 'productos';
+      try {
+        await supabaseClient.storage.from(bucket).remove(toRemove);
+      } catch (_) {}
+    }
+
     async function verifyAdminSession() {
+      if (usingSupabase && supabaseClient) {
+        try {
+          const { data: userData, error: userErr } = await supabaseClient.auth.getUser();
+          if (!userErr && userData && userData.user && userData.user.email) {
+            const { data: adminRow, error: adminErr } = await supabaseClient
+              .from('admin_users')
+              .select('email')
+              .maybeSingle();
+            if (!adminErr && adminRow && adminRow.email) {
+              setAdminMode(true, userData.user.email, '');
+              return;
+            }
+          }
+        } catch (_) {}
+        setAdminMode(false, '', '');
+        return;
+      }
+
       const stored = readStoredAuth();
       if (usingServerApi) {
         if (!stored.token) {
@@ -3600,21 +3743,26 @@
         return;
       }
 
-      // Modo offline sin server.py: solo permite admin si pasó por login real (nunca por hash URL)
-      if (stored.localAuth === '1' && stored.user) {
-        const usuariosValidos = Array.isArray(window.BABY_SHOPP_USERS) ? window.BABY_SHOPP_USERS : [];
-        const cuenta = usuariosValidos.find(
-          (u) => typeof u.usuario === 'string' && u.usuario.trim().toLowerCase() === stored.user.trim().toLowerCase()
-        );
-        if (cuenta) {
-          setAdminMode(true, cuenta.usuario, '');
-          return;
-        }
-      }
       setAdminMode(false, '', '');
     }
 
     async function initCatalogStorage() {
+      const sb = typeof window.getBabyShoppSupabase === 'function' ? window.getBabyShoppSupabase() : null;
+      if (sb) {
+        try {
+          supabaseClient = sb;
+          const data = await fetchCatalogFromSupabase();
+          if (data) {
+            usingSupabase = true;
+            await verifyAdminSession();
+            applyCatalogData(data);
+            return;
+          }
+        } catch (err) {
+          console.warn('No se pudo cargar Supabase, usando respaldo:', err);
+        }
+      }
+
       try {
         const res = await fetch(`${apiBase}/api/catalogo`, { cache: 'no-store' });
         if (res.ok) {
@@ -3629,7 +3777,6 @@
       await verifyAdminSession();
       const local = await loadFromLocalFallback();
       if (local) {
-        // Conserva siempre los productos creados/editados/eliminados localmente sin sobrescribirlos al actualizar el código
         applyCatalogData(local);
         return;
       }
@@ -4763,7 +4910,21 @@
       requireAdminAction();
       const clean = (names || []).map((s) => String(s).trim()).filter(Boolean);
       if (!clean.length) return;
-      if (usingServerApi) {
+      if (usingSupabase && supabaseClient) {
+        const rows = [];
+        clean.forEach((sz) => {
+          if (!TALLAS.some((t) => t.toLowerCase() === sz.toLowerCase()) && !rows.some((r) => r.nombre.toLowerCase() === sz.toLowerCase())) {
+            rows.push({ nombre: sz });
+          }
+        });
+        if (rows.length) {
+          const { error } = await supabaseClient
+            .from('tallas')
+            .upsert(rows, { onConflict: 'nombre', ignoreDuplicates: true });
+          if (error) throw new Error(error.message || 'No se pudo guardar la talla.');
+        }
+        await reloadFromSupabase();
+      } else if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/tallas`, {
           method: 'POST',
           headers: getAdminHeaders(true),
@@ -4784,7 +4945,12 @@
 
     async function persistDeleteSize(sizeName) {
       requireAdminAction();
-      if (usingServerApi) {
+      if (usingSupabase && supabaseClient) {
+        const exact = TALLAS.find((t) => t.toLowerCase() === sizeName.toLowerCase()) || sizeName;
+        const { error } = await supabaseClient.from('tallas').delete().eq('nombre', exact);
+        if (error) throw new Error(error.message || 'No se pudo eliminar la talla.');
+        await reloadFromSupabase();
+      } else if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/tallas/${encodeURIComponent(sizeName)}`, {
           method: 'DELETE',
           headers: getAdminHeaders(false)
@@ -5038,7 +5204,15 @@
       const cleanName = String(nombre || '').trim();
       if (!cleanName) throw new Error('Escribe un nombre para la categoría.');
 
-      if (usingServerApi) {
+      if (usingSupabase && supabaseClient) {
+        const existing = CATEGORIAS.find((c) => c.nombre.toLowerCase() === cleanName.toLowerCase());
+        const targetName = existing ? existing.nombre : cleanName;
+        const { error } = await supabaseClient
+          .from('categorias')
+          .upsert({ nombre: targetName, badge_class: badgeClass }, { onConflict: 'nombre' });
+        if (error) throw new Error(error.message || 'No se pudo guardar la categoría.');
+        await reloadFromSupabase();
+      } else if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/categorias`, {
           method: 'POST',
           headers: getAdminHeaders(true),
@@ -5060,7 +5234,22 @@
 
     async function persistDeleteCategory(catName) {
       requireAdminAction();
-      if (usingServerApi) {
+      if (usingSupabase && supabaseClient) {
+        const existing = CATEGORIAS.find((c) => c.nombre.toLowerCase() === catName.toLowerCase());
+        const targetName = existing ? existing.nombre : catName;
+        const { error: updErr } = await supabaseClient
+          .from('productos')
+          .update({ categoria: 'General', badge_class: 'badge-butter', updated_at: new Date().toISOString() })
+          .eq('categoria', targetName);
+        if (updErr) throw new Error(updErr.message || 'No se pudo actualizar los productos de la categoría.');
+        const { error: delErr } = await supabaseClient
+          .from('categorias')
+          .delete()
+          .eq('nombre', targetName);
+        if (delErr) throw new Error(delErr.message || 'No se pudo eliminar la categoría.');
+        if (selectedCategory === targetName) selectedCategory = 'todos';
+        await reloadFromSupabase();
+      } else if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/categorias/${encodeURIComponent(catName)}`, {
           method: 'DELETE',
           headers: getAdminHeaders(false)
@@ -5084,6 +5273,66 @@
 
     async function persistSaveProduct(payload) {
       requireAdminAction();
+      if (usingSupabase && supabaseClient) {
+        const rawGallery = [...(payload.galeria || [])];
+        if (payload.mainIndex > 0 && payload.mainIndex < rawGallery.length) {
+          rawGallery.unshift(rawGallery.splice(payload.mainIndex, 1)[0]);
+        }
+        const galeria = await uploadGalleryToSupabase(rawGallery);
+        if (!galeria.length) throw new Error('Agrega al menos una foto para la prenda.');
+
+        const badgeClass = getBadgeForCategory(payload.categoria);
+        const listaTallas = payload.listaTallas && payload.listaTallas.length ? payload.listaTallas : ['Única'];
+        const precioNum = Number(payload.precio);
+        const cleanPrecio = Number.isInteger(precioNum) ? precioNum : Math.round(precioNum * 100) / 100;
+
+        const prevProd = payload.id != null
+          ? PRODUCTOS.find((p) => String(p.id) === String(payload.id))
+          : null;
+        const prevUrls = prevProd ? [...(prevProd.galeria || []), prevProd.imagen].filter(Boolean) : [];
+
+        const row = {
+          nombre: payload.nombre,
+          categoria: payload.categoria,
+          badge_class: badgeClass,
+          genero: payload.genero || 'Unisex',
+          precio: cleanPrecio,
+          tallas: listaTallas.join(' · '),
+          lista_tallas: listaTallas,
+          material: payload.material || '',
+          cuidado: payload.cuidado || '',
+          descripcion: payload.descripcion || '',
+          imagen: galeria[0],
+          galeria,
+          updated_at: new Date().toISOString()
+        };
+
+        let savedRow;
+        if (payload.id != null) {
+          const { data, error } = await supabaseClient
+            .from('productos')
+            .update(row)
+            .eq('id', payload.id)
+            .select('*')
+            .single();
+          if (error) throw new Error(error.message || 'No se pudo actualizar la prenda.');
+          savedRow = data;
+        } else {
+          const { data, error } = await supabaseClient
+            .from('productos')
+            .insert(row)
+            .select('*')
+            .single();
+          if (error) throw new Error(error.message || 'No se pudo guardar la prenda.');
+          savedRow = data;
+        }
+
+        await reloadFromSupabase();
+        const removedUrls = prevUrls.filter((u) => !galeria.includes(u));
+        await cleanupUnusedSupabasePhotos(removedUrls);
+        return PRODUCTOS.find((p) => String(p.id) === String(savedRow.id)) || savedRow;
+      }
+
       if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/productos`, {
           method: 'POST',
@@ -5153,7 +5402,14 @@
 
     async function persistDeleteProduct(id) {
       requireAdminAction();
-      if (usingServerApi) {
+      if (usingSupabase && supabaseClient) {
+        const target = PRODUCTOS.find((p) => String(p.id) === String(id));
+        const prevUrls = target ? [...(target.galeria || []), target.imagen].filter(Boolean) : [];
+        const { error } = await supabaseClient.from('productos').delete().eq('id', id);
+        if (error) throw new Error(error.message || 'No se pudo eliminar la prenda.');
+        await reloadFromSupabase();
+        await cleanupUnusedSupabasePhotos(prevUrls);
+      } else if (usingServerApi) {
         const res = await fetch(`${apiBase}/api/productos/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           headers: getAdminHeaders(false)
@@ -5456,7 +5712,11 @@
     setViewMode(window.matchMedia('(max-width: 780px)').matches ? 'list' : 'grid');
 
     logoutBtn.addEventListener('click', async () => {
-      if (usingServerApi && adminToken) {
+      if (usingSupabase && supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (_) {}
+      } else if (usingServerApi && adminToken) {
         try {
           await fetch(`${apiBase}/api/logout`, {
             method: 'POST',

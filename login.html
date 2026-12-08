@@ -773,7 +773,8 @@
     </section>
   </main>
 
-  <script src="usuarios.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js"></script>
   <script>
     const loginForm = document.getElementById('loginForm');
     const usernameInput = document.getElementById('username');
@@ -815,6 +816,21 @@
     passwordInput.addEventListener('input', clearHint);
 
     const apiBase = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8088';
+    const submitBtn = loginForm.querySelector('button[type="submit"]');
+
+    // Si ya hay una sesión válida de administrador en Supabase, entrar directo al catálogo
+    (async function checkExistingAdminSession() {
+      const sb = typeof window.getBabyShoppSupabase === 'function' ? window.getBabyShoppSupabase() : null;
+      if (!sb) return;
+      try {
+        const { data: userData, error: userErr } = await sb.auth.getUser();
+        if (userErr || !userData || !userData.user) return;
+        const { data: adminRow } = await sb.from('admin_users').select('email').maybeSingle();
+        if (adminRow && adminRow.email) {
+          window.location.replace('index.html');
+        }
+      } catch (_) {}
+    })();
 
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -827,65 +843,84 @@
         return;
       }
 
-      let serverValidated = false;
-      let token = '';
-      let authedUser = '';
+      if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const res = await fetch(`${apiBase}/api/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ usuario, contrasena })
-        });
-        if (res.status === 401) {
-          showError('Usuario o contraseña incorrectos.', passwordInput);
-          return;
-        }
-        if (res.ok) {
-          const data = await res.json();
-          serverValidated = true;
-          token = data.token || '';
-          authedUser = data.usuario || usuario;
-        }
-      } catch (_) {}
+        const sb = typeof window.getBabyShoppSupabase === 'function' ? window.getBabyShoppSupabase() : null;
+        if (sb) {
+          const { data, error } = await sb.auth.signInWithPassword({
+            email: usuario,
+            password: contrasena
+          });
+          if (error || !data || !data.user) {
+            showError('Usuario o contraseña incorrectos.', passwordInput);
+            return;
+          }
 
-      if (!serverValidated) {
-        const usuariosValidos = Array.isArray(window.BABY_SHOPP_USERS) ? window.BABY_SHOPP_USERS : [];
-        const cuenta = usuariosValidos.find(
-          (u) =>
-            typeof u.usuario === 'string' &&
-            typeof u.contrasena === 'string' &&
-            u.usuario.trim().toLowerCase() === usuario.toLowerCase() &&
-            u.contrasena === contrasena
-        );
-        if (!cuenta) {
-          showError('Usuario o contraseña incorrectos.', passwordInput);
+          const { data: adminRow, error: adminErr } = await sb
+            .from('admin_users')
+            .select('email')
+            .maybeSingle();
+
+          if (adminErr || !adminRow || !adminRow.email) {
+            await sb.auth.signOut();
+            showError('Esta cuenta no tiene permisos de administrador.', passwordInput);
+            return;
+          }
+
+          clearHint();
+          loginView.classList.add('fade-out');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 240);
           return;
         }
-        authedUser = cuenta.usuario;
+
+        // Respaldo solo si no cargó Supabase y está activo server.py local
+        let serverValidated = false;
+        let token = '';
+        let authedUser = '';
+
+        try {
+          const res = await fetch(`${apiBase}/api/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ usuario, contrasena })
+          });
+          if (res.status === 401) {
+            showError('Usuario o contraseña incorrectos.', passwordInput);
+            return;
+          }
+          if (res.ok) {
+            const data = await res.json();
+            serverValidated = true;
+            token = data.token || '';
+            authedUser = data.usuario || usuario;
+          }
+        } catch (_) {}
+
+        if (!serverValidated) {
+          showError('No se pudo conectar con el servicio de inicio de sesión. Revisa tu internet e intenta de nuevo.', passwordInput);
+          return;
+        }
+
+        clearHint();
+        try {
+          sessionStorage.setItem('baby_shopp_user', authedUser);
+          localStorage.setItem('baby_shopp_user', authedUser);
+          if (token) {
+            sessionStorage.setItem('baby_shopp_token', token);
+            localStorage.setItem('baby_shopp_token', token);
+          }
+        } catch (_) {}
+
+        loginView.classList.add('fade-out');
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 240);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      clearHint();
-      try {
-        sessionStorage.setItem('baby_shopp_user', authedUser);
-        localStorage.setItem('baby_shopp_user', authedUser);
-        if (token) {
-          sessionStorage.setItem('baby_shopp_token', token);
-          localStorage.setItem('baby_shopp_token', token);
-          localStorage.removeItem('baby_shopp_local_auth');
-          sessionStorage.removeItem('baby_shopp_local_auth');
-        } else {
-          sessionStorage.setItem('baby_shopp_local_auth', '1');
-          localStorage.setItem('baby_shopp_local_auth', '1');
-          sessionStorage.removeItem('baby_shopp_token');
-          localStorage.removeItem('baby_shopp_token');
-        }
-      } catch (_) {}
-
-      loginView.classList.add('fade-out');
-      setTimeout(() => {
-        window.location.href = 'index.html';
-      }, 240);
     });
   </script>
 </body>
