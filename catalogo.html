@@ -2,13 +2,17 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=index.html" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="refresh" content="0; url=./?catalogo=1" />
   <title>Baby Shopp · Catálogo Infantil</title>
   <script>
-    window.location.replace('index.html' + window.location.search + window.location.hash);
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('catalogo')) params.set('catalogo', '1');
+    const qs = params.toString();
+    window.location.replace('./' + (qs ? '?' + qs : '') + window.location.hash);
   </script>
 </head>
 <body>
-  <p>Redirigiendo al <a href="index.html">catálogo de Baby Shopp</a>...</p>
+  <p>Redirigiendo al <a href="./?catalogo=1">catálogo de Baby Shopp</a>...</p>
 </body>
 </html>
