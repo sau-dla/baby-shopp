@@ -14,6 +14,7 @@ from urllib.parse import unquote, urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DATA_FILE = os.path.join(DATA_DIR, "catalogo.json")
+SEED_FILE = os.path.join(DATA_DIR, "catalogo.seed.json")
 SESSIONS_FILE = os.path.join(DATA_DIR, "sessions.json")
 PRODUCTOS_DIR = os.path.join(BASE_DIR, "productos")
 DATA_LOCK = threading.Lock()
@@ -110,8 +111,17 @@ def ensure_data_file():
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(PRODUCTOS_DIR, exist_ok=True)
     if not os.path.exists(DATA_FILE):
+        initial_data = DEFAULT_DATA
+        if os.path.exists(SEED_FILE):
+            try:
+                with open(SEED_FILE, "r", encoding="utf-8") as sf:
+                    loaded_seed = json.load(sf)
+                if isinstance(loaded_seed, dict):
+                    initial_data = loaded_seed
+            except Exception:
+                initial_data = DEFAULT_DATA
         with open(DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(DEFAULT_DATA, f, ensure_ascii=False, indent=2)
+            json.dump(initial_data, f, ensure_ascii=False, indent=2)
 
 
 def load_data():

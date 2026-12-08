@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Baby Shopp · Catálogo Infantil</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <style>
+    :root {
+      --bg-cream: #fffdf8;
+      --bg-warm: #f9f3eb;
+      --card-bg: rgba(255, 253, 250, 0.94);
+      --sky: #a9d1ec;
+      --sky-deep: #87bce0;
+      --sky-soft: #e9f4fc;
+      --butter: #fde7a8;
+      --butter-soft: #fff6dc;
+      --blush: #f6c2ce;
+      --blush-soft: #fceef2;
+      --mint: #c6e2d2;
+      --mint-soft: #ecf7f0;
+      --cocoa: #4e342a;
+      --cocoa-mid: #7d6155;
+      --cocoa-soft: #a89084;
+      --border-soft: #efe3d8;
+      --input-bg: #fcf9f5;
+      --shadow-card: 0 24px 64px rgba(78, 52, 42, 0.08), 0 6px 20px rgba(169, 209, 236, 0.18);
+      --radius-card: 30px;
+      --radius-input: 16px;
+      --font-main: 'Nunito', 'Quicksand', ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--font-main);
+      color: var(--cocoa);
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(169, 209, 236, 0.34) 0%, transparent 42%),
+        radial-gradient(circle at 88% 16%, rgba(253, 231, 168, 0.42) 0%, transparent 42%),
+        radial-gradient(circle at 84% 86%, rgba(246, 194, 206, 0.34) 0%, transparent 44%),
+        radial-gradient(circle at 16% 84%, rgba(198, 226, 210, 0.36) 0%, transparent 44%),
+        linear-gradient(160deg, #fffefb 0%, #fcf7f0 52%, #f8f2ea 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      position: relative;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Detalles flotantes suaves de tienda infantil */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bg-decor svg {
+      position: absolute;
+      opacity: 0.55;
+      animation: gentleFloat 7s ease-in-out infinite;
+    }
+
+    .decor-1 { top: 8%; left: 7%; width: 54px; animation-delay: 0s; }
+    .decor-2 { top: 14%; right: 9%; width: 42px; animation-delay: 1.4s; }
+    .decor-3 { bottom: 13%; left: 10%; width: 46px; animation-delay: 2.3s; }
+    .decor-4 { bottom: 10%; right: 8%; width: 58px; animation-delay: 0.8s; }
+    .decor-5 { top: 52%; left: 4%; width: 32px; animation-delay: 3.1s; }
+    .decor-6 { top: 46%; right: 5%; width: 34px; animation-delay: 2s; }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+
+    /* Tarjeta principal */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid var(--border-soft);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 36px 34px 34px;
+      overflow: hidden;
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* Cinta pastel superior inspirada en los colores del logo */
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 7px;
+      background: linear-gradient(
+        90deg,
+        var(--sky) 0%,
+        var(--sky) 25%,
+        var(--butter) 25%,
+        var(--butter) 50%,
+        var(--blush) 50%,
+        var(--blush) 75%,
+        var(--mint) 75%,
+        var(--mint) 100%
+      );
+    }
+
+    /* Vistas */
+    .view {
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .view.is-hidden {
+      display: none;
+    }
+
+    .view.fade-out {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
+    }
+
+    .view.fade-in {
+      animation: viewEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Cabecera y logo */
+    .brand-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .logo-frame {
+      width: clamp(152px, 46vw, 215px);
+      margin: 2px auto 14px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 14px rgba(78, 52, 42, 0.08));
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .boutique-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--sky-soft), var(--butter-soft), var(--blush-soft));
+      border: 1px solid #f2e6db;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cocoa-mid);
+      margin-top: 2px;
+    }
+
+    .boutique-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blush);
+      box-shadow: 0 0 0 2px rgba(246, 194, 206, 0.35);
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: 14.5px;
+      color: var(--cocoa-mid);
+      line-height: 1.45;
+    }
+
+    /* Formulario */
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--cocoa);
+      padding-left: 4px;
+      letter-spacing: 0.01em;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 15px;
+      width: 19px;
+      height: 19px;
+      color: var(--cocoa-soft);
+      pointer-events: none;
+      transition: color 0.2s ease;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      min-height: 50px;
+      padding: 13px 46px 13px 45px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--cocoa);
+      background: var(--input-bg);
+      border: 1.6px solid var(--border-soft);
+      border-radius: var(--radius-input);
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      touch-action: manipulation;
+      transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .input-wrap input.is-error {
+      border-color: #df8295;
+      background: #fff9fa;
+      box-shadow: 0 0 0 3.5px rgba(246, 194, 206, 0.38);
+    }
+
+    .input-wrap input::placeholder {
+      color: #bca99e;
+      font-weight: 500;
+    }
+
+    .input-wrap input:hover {
+      border-color: #dfd0c3;
+      background: #ffffff;
+    }
+
+    .input-wrap input:focus {
+      background: #ffffff;
+      border-color: var(--sky-deep);
+      box-shadow: 0 0 0 4px rgba(169, 209, 236, 0.34);
+    }
+
+    .input-wrap:focus-within .input-icon {
+      color: #6eaad2;
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 11px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      color: var(--cocoa-soft);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .toggle-pass:hover {
+      background: var(--sky-soft);
+      color: var(--cocoa);
+    }
+
+    .form-hint {
+      min-height: 18px;
+      font-size: 12.5px;
+      color: #c86478;
+      text-align: center;
+      font-weight: 600;
+      margin-top: -6px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .form-hint.visible {
+      opacity: 1;
+    }
+
+    .btn-submit {
+      margin-top: 2px;
+      width: 100%;
+      min-height: 52px;
+      padding: 14px 22px;
+      border: 1.5px solid #8fc2e4;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #bfe0f5 0%, #a5d0ec 55%, #95c6e6 100%);
+      color: var(--cocoa);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 10px 24px rgba(135, 188, 224, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(135, 188, 224, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      filter: brightness(1.02);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .card-footer-note {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-soft);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--cocoa-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .pastel-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .pastel-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* =============================================
+       VISTA DE BIENVENIDA CON OSITO SALUDANDO
+       ============================================= */
+    .welcome-view {
+      text-align: center;
+      padding: 8px 4px 6px;
+    }
+
+    .welcome-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--mint-soft);
+      border: 1px solid #d7ecdf;
+      color: #46715b;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .bear-stage {
+      position: relative;
+      width: clamp(188px, 56vw, 245px);
+      height: clamp(182px, 54vw, 235px);
+      margin: 2px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bear-aura {
+      position: absolute;
+      width: 84%;
+      height: 84%;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--butter-soft) 0%, var(--sky-soft) 56%, rgba(255, 253, 250, 0) 76%);
+      animation: auraPulse 3.6s ease-in-out infinite;
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .waving-bear-img {
+      position: relative;
+      z-index: 1;
+      width: clamp(166px, 50vw, 222px);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 12px 20px rgba(78, 52, 42, 0.13));
+      transform-origin: center bottom;
+      animation: bearWelcomeBounce 2.2s ease-in-out infinite;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    @keyframes bearWelcomeBounce {
+      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+      25% { transform: translateY(-6px) rotate(-2.5deg) scale(1.02); }
+      50% { transform: translateY(-2px) rotate(0deg) scale(1); }
+      75% { transform: translateY(-6px) rotate(2.5deg) scale(1.02); }
+    }
+
+    .welcome-title {
+      font-size: clamp(21px, 5.8vw, 26px);
+      font-weight: 800;
+      color: var(--cocoa);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .welcome-user {
+      margin-top: 10px;
+      display: inline-block;
+      max-width: 100%;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--butter-soft), var(--blush-soft));
+      border: 1px solid #f4e4d6;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cocoa);
+      overflow-wrap: anywhere;
+    }
+
+    .welcome-text {
+      margin-top: 14px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--cocoa-mid);
+      max-width: 330px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .welcome-ribbon {
+      margin-top: 22px;
+      padding: 13px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(233, 244, 252, 0.72), rgba(255, 246, 220, 0.72));
+      border: 1px solid #ece3da;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cocoa-mid);
+    }
+
+    .mini-logo-tag {
+      margin-top: 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cocoa-soft);
+    }
+
+    /* Confeti pastel sutil al entrar */
+    .confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      opacity: 0;
+      animation: confettiFall 2.2s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(0) scale(0.5) rotate(0deg);
+        opacity: 0;
+      }
+      18% {
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(250px) scale(1) rotate(220deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake {
+      animation: shakeCard 0.36s ease;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding:
+          max(16px, env(safe-area-inset-top))
+          max(14px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom))
+          max(14px, env(safe-area-inset-left));
+      }
+      .bg-decor svg {
+        opacity: 0.35;
+      }
+      .decor-5, .decor-6 {
+        display: none;
+      }
+      .card {
+        padding: 26px 20px 24px;
+        border-radius: 24px;
+      }
+      .brand-header {
+        margin-bottom: 18px;
+      }
+      .boutique-pill {
+        font-size: 11px;
+        padding: 5px 12px;
+      }
+      .subtitle {
+        font-size: 13.5px;
+      }
+      .login-form {
+        gap: 14px;
+      }
+      .card-footer-note {
+        margin-top: 18px;
+        padding-top: 14px;
+        font-size: 12px;
+      }
+      .welcome-text {
+        font-size: 13.8px;
+      }
+      .welcome-ribbon {
+        margin-top: 18px;
+        padding: 11px 14px;
+        font-size: 12.2px;
+      }
+    }
+
+    .btn-guest-catalog {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 18px;
+      border-radius: 16px;
+      border: 1.5px solid #e9ddd2;
+      background: #fffdfa;
+      color: var(--cocoa-mid);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
+    }
+
+    .btn-guest-catalog:hover {
+      background: #f5fafe;
+      border-color: #a9d1ec;
+      color: var(--cocoa);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 360px) {
+      .card {
+        padding: 22px 16px 20px;
+        border-radius: 22px;
+      }
+      .boutique-pill {
+        font-size: 10px;
+        gap: 5px;
+        padding: 5px 10px;
+      }
+      .welcome-ribbon {
+        flex-direction: column;
+        gap: 6px;
+      }
+    }
+
+    @media (max-height: 680px) {
+      .card {
+        padding-top: 22px;
+        padding-bottom: 20px;
+      }
+      .brand-header {
+        margin-bottom: 14px;
+      }
+      .logo-frame {
+        width: clamp(132px, 36vw, 172px);
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Decoración suave de fondo (estrellitas, nubes y corazoncitos pastel) -->
+  <div class="bg-decor" aria-hidden="true">
+    <svg class="decor-1" viewBox="0 0 64 64" fill="none">
+      <path d="M18 44h29a11 11 0 0 0 1-22 15 15 0 0 0-29-3A12 12 0 0 0 18 44Z" fill="#DCEFF9" stroke="#A9D1EC" stroke-width="2.5"/>
+    </svg>
+    <svg class="decor-2" viewBox="0 0 48 48" fill="none">
+      <path d="M24 6l4.6 10.6L40 18l-8.6 7.5L34 37l-10-5.8L14 37l2.6-11.5L8 18l11.4-1.4L24 6Z" fill="#FDE7A8" stroke="#E8CA7A" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <svg class="decor-3" viewBox="0 0 48 48" fill="none">
+      <path d="M24 39s-13-8.2-13-17.6A7.4 7.4 0 0 1 24 16a7.4 7.4 0 0 1 13 5.4C37 30.8 24 39 24 39Z" fill="#FAD4DE" stroke="#EAA9BA" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <svg class="decor-4" viewBox="0 0 64 64" fill="none">
+      <path d="M16 44h31a10 10 0 0 0 1-20 14 14 0 0 0-27-3A11 11 0 0 0 16 44Z" fill="#E3F2E9" stroke="#B7DAC6" stroke-width="2.5"/>
+    </svg>
+    <svg class="decor-5" viewBox="0 0 36 36" fill="none">
+      <path d="M18 4l3.1 9.1L30 16.2l-8.9 3.1L18 28.4l-3.1-9.1L6 16.2l8.9-3.1L18 4Z" fill="#FDE7A8"/>
+    </svg>
+    <svg class="decor-6" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="10" fill="#FCE2E9" stroke="#F4B9C8" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <main class="card" id="mainCard">
+    <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+    <!-- VISTA 1: INICIO DE SESIÓN -->
+    <section class="view" id="loginView" aria-label="Inicio de sesión">
+      <header class="brand-header">
+        <div class="logo-frame">
+          <img src="logo.png" alt="Logo Baby Shopp" />
+        </div>
+        <div class="boutique-pill">
+          <span class="dot"></span>
+          <span>Catálogo Infantil</span>
+          <span class="dot"></span>
+        </div>
+        <p class="subtitle">Ingresa para descubrir nuestra colección de ropita dulce y suave para tu bebé.</p>
+      </header>
+
+      <form class="login-form" id="loginForm" novalidate>
+        <div class="field">
+          <label for="username">Usuario</label>
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+            <input
+              id="username"
+              name="username"
+              type="email"
+              inputmode="email"
+              placeholder="correo@ejemplo.com"
+              autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <div class="input-wrap">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="3"></rect>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Escribe tu contraseña"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="toggle-pass" id="togglePassword" aria-label="Mostrar u ocultar contraseña" title="Mostrar contraseña">
+              <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="form-hint" id="formHint" role="alert"></p>
+
+        <button type="submit" class="btn-submit">
+          <span>Iniciar sesión (Admin)</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="m13 6 6 6-6 6"></path>
+          </svg>
+        </button>
+
+        <a href="index.html" class="btn-guest-catalog">
+          <span>Ver catálogo sin iniciar sesión</span>
+        </a>
+      </form>
+
+      <footer class="card-footer-note">
+        <span class="pastel-dots" aria-hidden="true">
+          <span style="background: var(--sky);"></span>
+          <span style="background: var(--butter);"></span>
+          <span style="background: var(--blush);"></span>
+          <span style="background: var(--mint);"></span>
+        </span>
+        <span>&copy; 2026 Baby Shopp · Todos los derechos reservados</span>
+      </footer>
+    </section>
+  </main>
+
+  <script src="usuarios.js"></script>
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const formHint = document.getElementById('formHint');
+    const loginView = document.getElementById('loginView');
+    const mainCard = document.getElementById('mainCard');
+    const togglePassword = document.getElementById('togglePassword');
+    const eyeIcon = document.getElementById('eyeIcon');
+
+    togglePassword.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      togglePassword.title = isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      eyeIcon.innerHTML = isPassword
+        ? '<path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.8 19.5 2 12 2 12a18.5 18.5 0 0 1 4.1-5.2"></path><path d="M9.9 5.3A10.2 10.2 0 0 1 12 4.5C18.2 4.5 22 12 22 12a18.6 18.6 0 0 1-2.5 3.6"></path><path d="m2 2 20 20"></path>'
+        : '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>';
+    });
+
+    function clearHint() {
+      formHint.textContent = '';
+      formHint.classList.remove('visible');
+      usernameInput.classList.remove('is-error');
+      passwordInput.classList.remove('is-error');
+    }
+
+    function showError(message, focusInput) {
+      formHint.textContent = message;
+      formHint.classList.add('visible');
+      usernameInput.classList.add('is-error');
+      passwordInput.classList.add('is-error');
+      mainCard.classList.remove('shake');
+      void mainCard.offsetWidth;
+      mainCard.classList.add('shake');
+      if (focusInput) focusInput.focus();
+    }
+
+    usernameInput.addEventListener('input', clearHint);
+    passwordInput.addEventListener('input', clearHint);
+
+    const apiBase = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8088';
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const usuario = usernameInput.value.trim();
+      const contrasena = passwordInput.value;
+
+      if (!usuario || !contrasena) {
+        showError('Por favor escribe tu usuario y contraseña.', !usuario ? usernameInput : passwordInput);
+        return;
+      }
+
+      let serverValidated = false;
+      let token = '';
+      let authedUser = '';
+
+      try {
+        const res = await fetch(`${apiBase}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, contrasena })
+        });
+        if (res.status === 401) {
+          showError('Usuario o contraseña incorrectos.', passwordInput);
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          serverValidated = true;
+          token = data.token || '';
+          authedUser = data.usuario || usuario;
+        }
+      } catch (_) {}
+
+      if (!serverValidated) {
+        const usuariosValidos = Array.isArray(window.BABY_SHOPP_USERS) ? window.BABY_SHOPP_USERS : [];
+        const cuenta = usuariosValidos.find(
+          (u) =>
+            typeof u.usuario === 'string' &&
+            typeof u.contrasena === 'string' &&
+            u.usuario.trim().toLowerCase() === usuario.toLowerCase() &&
+            u.contrasena === contrasena
+        );
+        if (!cuenta) {
+          showError('Usuario o contraseña incorrectos.', passwordInput);
+          return;
+        }
+        authedUser = cuenta.usuario;
+      }
+
+      clearHint();
+      try {
+        sessionStorage.setItem('baby_shopp_user', authedUser);
+        localStorage.setItem('baby_shopp_user', authedUser);
+        if (token) {
+          sessionStorage.setItem('baby_shopp_token', token);
+          localStorage.setItem('baby_shopp_token', token);
+          localStorage.removeItem('baby_shopp_local_auth');
+          sessionStorage.removeItem('baby_shopp_local_auth');
+        } else {
+          sessionStorage.setItem('baby_shopp_local_auth', '1');
+          localStorage.setItem('baby_shopp_local_auth', '1');
+          sessionStorage.removeItem('baby_shopp_token');
+          localStorage.removeItem('baby_shopp_token');
+        }
+      } catch (_) {}
+
+      loginView.classList.add('fade-out');
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 240);
+    });
+  </script>
+</body>
+</html>
