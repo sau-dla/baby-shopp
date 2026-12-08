@@ -1,0 +1,88 @@
+{
+  "categorias": [
+    {
+      "nombre": "Conjuntos",
+      "badgeClass": "badge-sky"
+    },
+    {
+      "nombre": "Bodies",
+      "badgeClass": "badge-butter"
+    },
+    {
+      "nombre": "Pijamitas",
+      "badgeClass": "badge-mint"
+    }
+  ],
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Conjunto Nube Algodón (2 piezas)",
+      "categoria": "Conjuntos",
+      "badgeClass": "badge-sky",
+      "genero": "Niño",
+      "precio": 24,
+      "tallas": "0–3m · 3–6m · 6–12m",
+      "listaTallas": [
+        "0–3m",
+        "3–6m",
+        "6–12m"
+      ],
+      "material": "100 % Algodón orgánico peinado",
+      "cuidado": "Lavado suave en agua fría",
+      "descripcion": "Suéter liviano celeste bebé con nube bordada y pantalón crema a juego con botones de madera natural.",
+      "imagen": "productos/prod_1.jpg",
+      "galeria": [
+        "productos/prod_1.jpg",
+        "productos/prod_1_b.jpg",
+        "productos/prod_1_c.jpg"
+      ]
+    },
+    {
+      "id": 2,
+      "nombre": "Body Osito Mantequilla",
+      "categoria": "Bodies",
+      "badgeClass": "badge-butter",
+      "genero": "Unisex",
+      "precio": 16,
+      "tallas": "RN · 0–3m · 3–9m",
+      "listaTallas": [
+        "RN",
+        "0–3m",
+        "3–9m"
+      ],
+      "material": "Algodón hipoalergénico extrasuave",
+      "cuidado": "Broches suaves sin níquel",
+      "descripcion": "Body en tono amarillo mantequilla pastel con delicado bordado de osito y broches cómodos para el cambio diario.",
+      "imagen": "productos/prod_2.jpg",
+      "galeria": [
+        "productos/prod_2.jpg",
+        "productos/prod_2_b.jpg",
+        "productos/prod_2_c.jpg"
+      ]
+    },
+    {
+      "id": 3,
+      "nombre": "Pijamita Dulces Sueños Menta",
+      "categoria": "Pijamitas",
+      "badgeClass": "badge-mint",
+      "genero": "Unisex",
+      "precio": 22,
+      "tallas": "3–6m · 6–12m · 12–18m",
+      "listaTallas": [
+        "3–6m",
+        "6–12m",
+        "12–18m"
+      ],
+      "material": "Algodón respirable de punto suave",
+      "cuidado": "Costuras planas antirozaduras",
+      "descripcion": "Enterito con piecitos en verde menta suave con estrellitas crema, ideal para noches cálidas y cómodas.",
+      "imagen": "productos/prod_3.jpg",
+      "galeria": [
+        "productos/prod_3.jpg",
+        "productos/prod_3_b.jpg",
+        "productos/prod_3_c.jpg"
+      ]
+    }
+  ],
+  "tallas": []
+}
