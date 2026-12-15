@@ -853,16 +853,14 @@
     }
 
     .badge-cat {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      padding: 5px 11px;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       color: var(--cocoa);
-      backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 3px 10px rgba(78, 52, 42, 0.08);
     }
@@ -2540,10 +2538,8 @@
         margin-bottom: 9px;
       }
       .badge-cat {
-        top: 7px;
-        left: 7px;
-        padding: 4px 8px;
-        font-size: 10px;
+        padding: 3px 8px;
+        font-size: 10.5px;
       }
       .product-title {
         font-size: 13.8px;
@@ -4119,12 +4115,12 @@
         card.innerHTML = `
           <div class="product-media">
             <img src="${escapeHtml(p.imagen)}" alt="${escapeHtml(p.nombre)}" loading="lazy" />
-            <span class="badge-cat ${escapeHtml(badge)}">${escapeHtml(p.categoria)}</span>
           </div>
           <div class="product-body">
             <h2 class="product-title">${escapeHtml(p.nombre)}</h2>
             <p class="product-desc">${escapeHtml(p.descripcion)}</p>
             <div class="product-tags">
+              <span class="badge-cat ${escapeHtml(badge)}">${escapeHtml(p.categoria)}</span>
               <span class="gender-tag ${genderClassName(genero)}">${escapeHtml(genero)}</span>
               <span class="size-tag">${escapeHtml(p.tallas)}</span>
             </div>
