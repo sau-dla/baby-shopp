@@ -3225,7 +3225,8 @@
 
           <div class="crop-bg-row" aria-label="Color de fondo">
             <span>Fondo:</span>
-            <button type="button" class="crop-bg-swatch active" data-bg="#ffffff" style="background:#ffffff;" title="Fondo blanco"></button>
+            <button type="button" class="crop-bg-swatch active" data-bg="blur" style="background: linear-gradient(135deg, #d7e7f5 0%, #f7dfd4 50%, #f5e9c8 100%);" title="Fondo difuminado (sin bordes blancos)"></button>
+            <button type="button" class="crop-bg-swatch" data-bg="#ffffff" style="background:#ffffff;" title="Fondo blanco"></button>
             <button type="button" class="crop-bg-swatch" data-bg="#f9f4ed" style="background:#f9f4ed;" title="Fondo crema"></button>
             <button type="button" class="crop-bg-swatch" data-bg="#1f1a17" style="background:#1f1a17;" title="Fondo oscuro"></button>
           </div>
@@ -5432,11 +5433,32 @@
     }
 
     function drawCropToContext(ctx, size, offsetRatio = 1) {
-      ctx.fillStyle = cropState.bgColor;
-      ctx.fillRect(0, 0, size, size);
-      if (!cropState.img) return;
+      if (!cropState.img) {
+        ctx.fillStyle = cropState.bgColor === 'blur' ? '#f9f4ed' : cropState.bgColor;
+        ctx.fillRect(0, 0, size, size);
+        return;
+      }
       const iw = cropState.img.naturalWidth || cropState.img.width || 1;
       const ih = cropState.img.naturalHeight || cropState.img.height || 1;
+
+      if (cropState.bgColor === 'blur') {
+        const { w: rw, h: rh } = getRotatedDims(cropState.img);
+        const coverScale = Math.max(size / rw, size / rh) * 1.14;
+        const bgW = iw * coverScale;
+        const bgH = ih * coverScale;
+        ctx.save();
+        ctx.filter = `blur(${Math.round(size * 0.04)}px) saturate(1.08)`;
+        ctx.translate(size / 2, size / 2);
+        ctx.rotate((cropState.rotation * Math.PI) / 180);
+        ctx.drawImage(cropState.img, -bgW / 2, -bgH / 2, bgW, bgH);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(0, 0, size, size);
+      } else {
+        ctx.fillStyle = cropState.bgColor;
+        ctx.fillRect(0, 0, size, size);
+      }
+
       const base = getBaseContainScale(cropState.img, size);
       const drawW = iw * base * cropState.scale;
       const drawH = ih * base * cropState.scale;
@@ -5496,12 +5518,12 @@
     async function openPhotoCropper(src, options = {}) {
       const img = await loadImageForCropper(src);
       cropState.img = img;
-      // Iniciar en "Ver completa" (100% visible sin recortar bordes)
+      // Iniciar en "Ver completa" (100% visible sin recortar bordes) con fondo difuminado profesional
       cropState.scale = 1;
       cropState.offsetX = 0;
       cropState.offsetY = 0;
       cropState.rotation = 0;
-      cropState.bgColor = '#ffffff';
+      cropState.bgColor = 'blur';
       cropBgSwatches.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.bg === cropState.bgColor);
       });
