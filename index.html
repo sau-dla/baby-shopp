@@ -1932,12 +1932,15 @@
       bottom: 5px;
       right: 5px;
       text-align: center;
-      padding: 2px 5px;
+      padding: 3px 5px;
       border-radius: 999px;
+      border: none;
+      font-family: inherit;
       font-size: 9.5px;
       font-weight: 700;
-      background: rgba(78, 52, 42, 0.64);
+      background: rgba(78, 52, 42, 0.72);
       color: #ffffff;
+      cursor: pointer;
     }
 
     .photo-remove-btn {
@@ -3070,7 +3073,7 @@
               <path d="m21 15-5-5L5 21"></path>
             </svg>
             <strong>+ Subir o tomar fotos</strong>
-            <span>Podrás mover y ajustar el tamaño de cada foto; toca una abajo para marcar ★ Principal</span>
+            <span>Toca una foto para cuadrarla o toca "Usar principal" para elegir la portada</span>
           </label>
           <input type="file" id="prodPhotosInput" accept="image/*" multiple hidden />
           <div class="photo-preview-grid" id="photoPreviewGrid"></div>
@@ -5307,13 +5310,13 @@
         const isMain = idx === formMainPhotoIdx;
         const card = document.createElement('div');
         card.className = `photo-thumb-card${isMain ? ' is-main' : ''}`;
-        card.title = isMain ? 'Foto principal del producto' : 'Toca para poner como foto principal';
+        card.title = 'Toca la foto para encuadrarla, moverla o rotarla';
         card.innerHTML = `
           <img src="${escapeHtml(src)}" alt="Foto ${idx + 1}" />
           ${isMain
             ? '<span class="photo-main-badge">★ Principal</span>'
-            : '<span class="photo-set-hint">Usar principal</span>'}
-          <button type="button" class="photo-edit-btn" aria-label="Encuadrar foto" title="Mover o ajustar tamaño">
+            : '<button type="button" class="photo-set-hint">Usar principal</button>'}
+          <button type="button" class="photo-edit-btn" aria-label="Encuadrar foto" title="Mover, ajustar tamaño o rotar">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 2v14a2 2 0 0 0 2 2h14"></path>
               <path d="M18 22V8a2 2 0 0 0-2-2H2"></path>
@@ -5322,14 +5325,7 @@
           <button type="button" class="photo-remove-btn" aria-label="Quitar foto">&times;</button>
         `;
 
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('.photo-remove-btn') || e.target.closest('.photo-edit-btn')) return;
-          formMainPhotoIdx = idx;
-          renderFormPhotos();
-        });
-
-        card.querySelector('.photo-edit-btn').addEventListener('click', async (e) => {
-          e.stopPropagation();
+        const openCropForThis = async () => {
           try {
             const edited = await openPhotoCropper(src, {
               title: `Encuadrar foto ${idx + 1}`,
@@ -5342,7 +5338,21 @@
           } catch (err) {
             showFormError(productFormError, err.message || 'No se pudo abrir el editor para esta foto.');
           }
+        };
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.photo-remove-btn') || e.target.closest('.photo-set-hint')) return;
+          openCropForThis();
         });
+
+        const setMainBtn = card.querySelector('.photo-set-hint');
+        if (setMainBtn) {
+          setMainBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            formMainPhotoIdx = idx;
+            renderFormPhotos();
+          });
+        }
 
         card.querySelector('.photo-remove-btn').addEventListener('click', (e) => {
           e.stopPropagation();
